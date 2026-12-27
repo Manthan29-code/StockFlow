@@ -102,13 +102,15 @@ async function run() {
   }
 
   // 3. Upload assets (exe, blockmap, latest.yml)
+  // Replace spaces with hyphens so GitHub does not convert spaces to dots (which breaks latest.yml URLs)
+  const exeUploadName = exeFile.replace(/\s+/g, '-');
   const assetsToUpload = [
-    { name: exeFile, path: path.join(distDir, exeFile), type: 'application/octet-stream' },
+    { name: exeUploadName, path: path.join(distDir, exeFile), type: 'application/octet-stream' },
     { name: 'latest.yml', path: latestYmlPath, type: 'text/yaml' },
   ];
   if (blockmapFile) {
     assetsToUpload.push({
-      name: blockmapFile,
+      name: blockmapFile.replace(/\s+/g, '-'),
       path: path.join(distDir, blockmapFile),
       type: 'application/octet-stream',
     });
