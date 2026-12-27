@@ -58,16 +58,19 @@ const Router = {
       return;
     }
 
-    // Toggle sidebar & header visibility
+    // Toggle sidebar, header & login padding
     const sidebar = document.getElementById('sidebar');
     const header = document.getElementById('header');
+    const contentContainer = document.getElementById('content');
     if (path === 'login') {
       sidebar.style.display = 'none';
       header.style.display = 'none';
+      contentContainer.classList.add('no-padding');
       Banner.clear();
     } else {
       sidebar.style.display = 'flex';
       header.style.display = 'flex';
+      contentContainer.classList.remove('no-padding');
     }
 
     // Update active nav class
@@ -84,7 +87,6 @@ const Router = {
     this.currentRoute = path;
     this.currentParams = params;
 
-    const contentContainer = document.getElementById('content');
     route.page.render(contentContainer, params);
   },
 

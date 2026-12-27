@@ -205,6 +205,10 @@
   -ms-overflow-style: none;
 }
 
+#content.no-padding {
+  padding: 0;
+}
+
 #content::-webkit-scrollbar {
   width: 0 !important;
   height: 0 !important;
