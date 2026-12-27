@@ -7,7 +7,7 @@ const LoginPage = {
           <!-- Logo & Header -->
           <div style="text-align: center; margin-bottom: 26px;">
             <div style="display: flex; justify-content: center; align-items: center; margin-bottom: 14px;">
-              <img src="assets/logo.png" onerror="this.onerror=null; this.src='../build/icon.png';" alt="FineTech Logo" style="width: 86px; height: auto; max-height: 86px; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.04));">
+              <img id="login-logo-img" src="assets/logo.png" alt="FineTech Logo" style="width: 86px; height: auto; max-height: 86px; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.04));">
             </div>
             <h1 style="font-size: 28px; font-weight: 800; color: #0a192f; margin: 0 0 4px; letter-spacing: -0.6px; line-height: 1.2;">FineTech</h1>
             <p style="color: #64748b; font-size: 14px; font-weight: 500; margin: 0; letter-spacing: 0.2px;">Inventory System</p>
@@ -39,6 +39,13 @@ const LoginPage = {
         </div>
       </div>
     `;
+
+    const logoImg = document.getElementById('login-logo-img');
+    if (logoImg) {
+      logoImg.addEventListener('error', () => {
+        logoImg.src = '../build/icon.png';
+      }, { once: true });
+    }
 
     const form = document.getElementById('login-form');
 

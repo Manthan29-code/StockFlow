@@ -132,6 +132,26 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
       });
     }
+
+    // 4. Surface updater errors instead of leaving button stuck
+    if (window.api.onUpdateError) {
+      window.api.onUpdateError((err) => {
+        const msg = err && err.message ? err.message : 'Update failed';
+        updateContainer.style.display = 'block';
+        updateContainer.innerHTML = `
+          <div class="banner banner-error" style="justify-content: space-between; padding: 10px 24px;">
+            <span>Update error: ${msg}</span>
+            <button id="btn-dismiss-update-err" class="btn btn-sm btn-secondary" style="height: 28px;">✕</button>
+          </div>
+        `;
+        const dismissBtn = document.getElementById('btn-dismiss-update-err');
+        if (dismissBtn) {
+          dismissBtn.onclick = () => {
+            updateContainer.style.display = 'none';
+          };
+        }
+      });
+    }
   }
 
   // Start router
