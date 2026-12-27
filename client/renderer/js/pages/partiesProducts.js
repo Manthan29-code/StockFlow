@@ -316,12 +316,19 @@ const PartiesProductsPage = {
             <label class="form-label">Party Name</label>
             <input type="text" name="name" class="form-control" required>
           </div>
+          <div class="form-group">
+            <label class="form-label">Address (Optional)</label>
+            <input type="text" name="address" class="form-control" placeholder="e.g. Sanand">
+          </div>
         </form>
       `,
       confirmText: 'Create Party',
       onConfirm: async () => {
         const form = document.getElementById('add-party-form');
-        const party = await Api.post('/api/parties', { name: form.name.value.trim() });
+        const party = await Api.post('/api/parties', {
+          name: form.name.value.trim(),
+          address: form.address.value.trim() || null,
+        });
         Toast.show('Party created successfully', 'success');
         this.selectedPartyId = party.id;
         await this.loadData();
@@ -342,6 +349,10 @@ const PartiesProductsPage = {
             <label class="form-label">Party Name</label>
             <input type="text" name="name" class="form-control" value="${party.name}" required>
           </div>
+          <div class="form-group">
+            <label class="form-label">Address (Optional)</label>
+            <input type="text" name="address" class="form-control" value="${party.address || ''}" placeholder="e.g. Sanand">
+          </div>
         </form>
       `,
       confirmText: 'Save Changes',
@@ -349,6 +360,7 @@ const PartiesProductsPage = {
         const form = document.getElementById('edit-party-form');
         await Api.patch(`/api/parties/${partyId}`, {
           name: form.name.value.trim(),
+          address: form.address.value.trim() || null,
           version: party.version,
         });
         Toast.show('Party updated', 'success');

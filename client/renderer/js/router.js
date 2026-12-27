@@ -5,6 +5,7 @@ const Router = {
     ledger: { page: LedgerPage, title: 'Report', auth: true },
     inward: { page: InwardPage, title: 'Inward', auth: true },
     dispatch: { page: DispatchPage, title: 'Dispatch', auth: true },
+    'dispatch-report': { page: DispatchReportPage, title: 'Dispatch Report', auth: true },
     calculator: { page: CalculatorPage, title: 'Material Planning', auth: true },
     materials: { page: MaterialsPage, title: 'Materials & Units', auth: true },
     'parties-products': { page: PartiesProductsPage, title: 'Parties & Products', auth: true },

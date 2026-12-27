@@ -15,6 +15,7 @@ const syncRoutes = require('./sync.routes');
 const datasetRoutes = require('./dataset.routes');
 const adminRoutes = require('./admin.routes');
 const importRoutes = require('./import.routes');
+const dispatchReportRoutes = require('./dispatchReport.routes');
 const healthRoutes = require('./health.routes');
 
 router.use(authRoutes);
@@ -31,6 +32,7 @@ router.use(syncRoutes);
 router.use(datasetRoutes);
 router.use(adminRoutes);
 router.use(importRoutes);
+router.use(dispatchReportRoutes);
 router.use(healthRoutes);
 
 module.exports = router;

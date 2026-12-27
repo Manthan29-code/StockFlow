@@ -5,6 +5,7 @@ const {
   validateRunningBalances,
   calculateMaterialStock,
   calculateBomRequirements,
+  buildDispatchReport,
   DEDUCT_BY,
   ENTRY_STATUS,
 } = require('../index');
@@ -148,6 +149,42 @@ describe('shared/calc - Material stock & BOM requirements', () => {
     const ledger = calculateEntryLedger(genericEntry, genericRows, DEDUCT_BY.DIRECT);
     expect(ledger.finalBalance).toBe('629.5');
     expect(ledger.status).toBe(ENTRY_STATUS.PARTIAL);
+  });
+
+  it('builds dispatch report with split inward deductions and default sender', () => {
+    const report = buildDispatchReport({
+      outwardNo: '100/26-27',
+      dispatches: [
+        {
+          id: 'd1',
+          productId: 'p1',
+          productName: '0.5 HP ULTRA ROTOR',
+          partyName: 'HARSH INDUSTRIES',
+          partyAddress: 'sanand',
+          plannedQuantity: '50',
+          outwardDate: '2026-12-03',
+          bomLines: [
+            { materialId: 'm1', materialName: 'DIA 21MM ROUND BAR', consumption: '2', unitCode: 'kg' },
+            { materialId: 'm2', materialName: 'DIE CAST 58 X60', consumption: '1', unitCode: 'nos' },
+          ],
+          outgoingRows: [
+            { id: 'o1', materialId: 'm1', materialName: 'DIA 21MM ROUND BAR', deducted: '40', unitCode: 'kg', refNo: '100/26-27', inDate: '2026-12-01' },
+            { id: 'o2', materialId: 'm1', materialName: 'DIA 21MM ROUND BAR', deducted: '60', unitCode: 'kg', refNo: '101/26-27', inDate: '2026-12-02' },
+            { id: 'o3', materialId: 'm2', materialName: 'DIE CAST 58 X60', deducted: '50', unitCode: 'nos', refNo: '150/26-27', inDate: '2026-11-30' },
+          ],
+        },
+      ],
+    });
+
+    expect(report.outwardNo).toBe('100/26-27');
+    expect(report.dispatchFrom.name).toBe('FINETECH ENGINEERS');
+    expect(report.deliveryTo.name).toBe('HARSH INDUSTRIES');
+    expect(report.items.length).toBe(1);
+    expect(report.items[0].bomItems.length).toBe(3);
+    expect(report.items[0].bomItems[0].useQty).toBe('40');
+    expect(report.items[0].bomItems[1].useQty).toBe('60');
+    expect(report.items[0].bomItems[1].refNo).toBe('101/26-27');
+    expect(report.items[0].bomItems[2].unit).toBe('NOS');
   });
 });
 

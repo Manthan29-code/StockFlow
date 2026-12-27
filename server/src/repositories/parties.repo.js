@@ -22,6 +22,7 @@ async function createParty(data, client = prisma) {
   return await client.party.create({
     data: {
       name: data.name.trim(),
+      address: data.address !== undefined ? (data.address ? data.address.trim() : null) : null,
       isActive: data.isActive !== undefined ? data.isActive : true,
       createdBy: data.createdBy || null,
       updatedBy: data.updatedBy || null,
@@ -37,6 +38,7 @@ async function updateParty(id, data, client = prisma) {
   };
 
   if (data.name !== undefined) updateData.name = data.name.trim();
+  if (data.address !== undefined) updateData.address = data.address ? data.address.trim() : null;
   if (data.isActive !== undefined) updateData.isActive = data.isActive;
 
   return await client.party.update({

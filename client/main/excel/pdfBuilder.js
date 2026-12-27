@@ -402,7 +402,198 @@ function buildPartyBomPdfHtml(party, products = [], materialsMap = new Map()) {
   `;
 }
 
+function formatDateSlash(str) {
+  if (!str) return '';
+  const match = String(str).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (match) {
+    return `${parseInt(match[3], 10)}/${parseInt(match[2], 10)}/${match[1]}`;
+  }
+  return String(str);
+}
+
+function escapeHtml(val) {
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function buildDispatchReportPdfHtml(report) {
+  const from = report.dispatchFrom || {};
+  const to = report.deliveryTo || {};
+  const items = report.items || [];
+
+  let itemsHtml = '';
+  items.forEach((item, itemIdx) => {
+    const bomItems = item.bomItems && item.bomItems.length > 0 ? item.bomItems : [null];
+    bomItems.forEach((b, bIdx) => {
+      const isFirst = bIdx === 0;
+      itemsHtml += `
+        <tr>
+          <td>${isFirst ? item.srNo : ''}</td>
+          <td>${isFirst ? escapeHtml(item.dispatchItem) : ''}</td>
+          <td>${isFirst ? escapeHtml(formatNum(item.qty)) : ''}</td>
+          <td>${b ? b.srNo : ''}</td>
+          <td>${b ? escapeHtml(b.bomItem) : ''}</td>
+          <td>${b ? escapeHtml(formatNum(b.useQty)) : ''}</td>
+          <td>${b ? escapeHtml(b.unit) : ''}</td>
+          <td>${b ? escapeHtml(b.refNo) : ''}</td>
+          <td>${b ? escapeHtml(formatDateSlash(b.date)) : ''}</td>
+        </tr>
+      `;
+    });
+
+    if (itemIdx < items.length - 1) {
+      itemsHtml += `
+        <tr class="spacer-row">
+          <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+        </tr>
+      `;
+    }
+  });
+
+  return `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Dispatch Report - ${escapeHtml(report.outwardNo)}</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 10mm 8mm;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: Calibri, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      color: #000000;
+      margin: 0;
+      padding: 0;
+      font-size: 10px;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      background-color: #ffffff;
+    }
+    th, td {
+      border: 1px solid #000000;
+      padding: 4px 4px;
+      text-align: center;
+      vertical-align: middle;
+      font-size: 9.5px;
+      color: #000000;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+    .banner-row td {
+      background-color: #D9E8FB;
+      font-weight: 700;
+      font-size: 11px;
+      padding: 5px 6px;
+      letter-spacing: 0.3px;
+    }
+    .spacer-row td {
+      height: 12px;
+      padding: 2px;
+    }
+    .gap-row td {
+      border-left: none;
+      border-right: none;
+      height: 8px;
+      padding: 0;
+    }
+    th {
+      font-weight: 700;
+      background-color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <table>
+    <colgroup>
+      <col style="width: 5.5%;">
+      <col style="width: 18%;">
+      <col style="width: 7%;">
+      <col style="width: 5.5%;">
+      <col style="width: 22%;">
+      <col style="width: 9%;">
+      <col style="width: 9%;">
+      <col style="width: 12.5%;">
+      <col style="width: 11.5%;">
+    </colgroup>
+    <tbody>
+      <tr class="banner-row">
+        <td colspan="9">DISPATCH REPORT</td>
+      </tr>
+      <tr>
+        <td colspan="2">Dispatch from</td>
+        <td></td>
+        <td colspan="2">Delivery to</td>
+        <td colspan="2">INVOICE NO</td>
+        <td colspan="2">${escapeHtml(report.outwardNo)}</td>
+      </tr>
+      <tr class="spacer-row">
+        <td colspan="2"></td>
+        <td></td>
+        <td colspan="2"></td>
+        <td colspan="2"></td>
+        <td colspan="2"></td>
+      </tr>
+      <tr>
+        <td colspan="2">${escapeHtml(from.name || '')}</td>
+        <td></td>
+        <td colspan="2">${escapeHtml(to.name || '')}</td>
+        <td colspan="2">INVOICE DATE</td>
+        <td colspan="2">${escapeHtml(formatDateSlash(report.invoiceDate))}</td>
+      </tr>
+      <tr>
+        <td colspan="2">${escapeHtml(from.addressLine1 || '')}</td>
+        <td></td>
+        <td colspan="2">${escapeHtml(to.address || '')}</td>
+        <td colspan="2"></td>
+        <td colspan="2"></td>
+      </tr>
+      <tr>
+        <td colspan="2">${escapeHtml(from.addressLine2 || '')}</td>
+        <td></td>
+        <td colspan="2"></td>
+        <td colspan="2"></td>
+        <td colspan="2"></td>
+      </tr>
+      <tr class="gap-row">
+        <td colspan="9"></td>
+      </tr>
+      <tr class="table-header-row">
+        <th>SR NO</th>
+        <th>DISPATCH ITEM</th>
+        <th>QTY</th>
+        <th>SR NO</th>
+        <th>BOM ITEM</th>
+        <th>USE QTY</th>
+        <th>UNIT</th>
+        <th>REF NO</th>
+        <th>DATE</th>
+      </tr>
+      <tr class="spacer-row">
+        <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+      </tr>
+      ${itemsHtml}
+    </tbody>
+  </table>
+</body>
+</html>
+  `;
+}
+
 module.exports = {
   buildMaterialPdfHtml,
   buildPartyBomPdfHtml,
+  buildDispatchReportPdfHtml,
 };

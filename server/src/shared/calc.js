@@ -236,6 +236,89 @@ function calculateBomRequirements(bomLines = [], productionQty, stockByMaterialI
   });
 }
 
+/**
+ * Builds a structured Dispatch Report from live dispatch records and their deducted inward rows.
+ * Never persists calculated totals; computes USE QTY dynamically with Decimal math.
+ * @param {Object} params
+ * @param {string} params.outwardNo
+ * @param {Array} params.dispatches
+ * @param {Object|null} [params.dispatchFrom]
+ * @returns {Object}
+ */
+function buildDispatchReport({ outwardNo, dispatches = [], dispatchFrom = null }) {
+  const first = dispatches[0] || {};
+  const from = dispatchFrom || {
+    name: 'FINETECH ENGINEERS',
+    addressLine1: '65 GVMM Odhav ring road',
+    addressLine2: 'Ahmedabad',
+  };
+
+  const deliveryTo = {
+    name: (first.partyName || '').trim(),
+    address: (first.partyAddress || '').trim(),
+  };
+
+  const items = dispatches.map((disp, idx) => {
+    const prodQty = toDecimal(disp.plannedQuantity || 0);
+    const outgoingRows = Array.isArray(disp.outgoingRows) ? disp.outgoingRows : [];
+    const bomLines = Array.isArray(disp.bomLines) ? disp.bomLines : [];
+
+    let bomItems = [];
+    if (outgoingRows.length > 0) {
+      // Order outgoing rows by BOM line order when possible, preserving split inward rows
+      const orderedMaterialIds = bomLines.map((l) => l.materialId);
+      const sortedRows = [...outgoingRows].sort((a, b) => {
+        const idxA = orderedMaterialIds.indexOf(a.materialId);
+        const idxB = orderedMaterialIds.indexOf(b.materialId);
+        const orderA = idxA === -1 ? Number.MAX_SAFE_INTEGER : idxA;
+        const orderB = idxB === -1 ? Number.MAX_SAFE_INTEGER : idxB;
+        if (orderA !== orderB) return orderA - orderB;
+        return String(a.inDate || '').localeCompare(String(b.inDate || ''));
+      });
+
+      bomItems = sortedRows.map((row, bIdx) => ({
+        srNo: bIdx + 1,
+        materialId: row.materialId,
+        bomItem: row.materialName || '',
+        useQty: toDecimal(row.deducted || 0).toString(),
+        unit: (row.unitCode || '').toUpperCase(),
+        refNo: row.refNo || '-',
+        date: row.inDate || '',
+      }));
+    } else {
+      bomItems = bomLines.map((line, bIdx) => {
+        const useQty = prodQty.times(toDecimal(line.consumption || 0));
+        return {
+          srNo: bIdx + 1,
+          materialId: line.materialId,
+          bomItem: line.materialName || '',
+          useQty: useQty.toString(),
+          unit: (line.unitCode || '').toUpperCase(),
+          refNo: '-',
+          date: '',
+        };
+      });
+    }
+
+    return {
+      srNo: idx + 1,
+      dispatchId: disp.id,
+      productId: disp.productId,
+      dispatchItem: disp.productName || '',
+      qty: prodQty.toString(),
+      bomItems,
+    };
+  });
+
+  return {
+    outwardNo: String(outwardNo || '').trim(),
+    invoiceDate: first.outwardDate || '',
+    dispatchFrom: from,
+    deliveryTo,
+    items,
+  };
+}
+
 module.exports = {
   Decimal,
   toDecimal,
@@ -246,5 +329,6 @@ module.exports = {
   validateRunningBalances,
   calculateMaterialStock,
   calculateBomRequirements,
+  buildDispatchReport,
 };
 

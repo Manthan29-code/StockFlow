@@ -56,6 +56,17 @@ const EXPORT_HEADERS = Object.freeze({
     CONSUMPTION: 'Consumption',
     UNIT: 'Unit',
   },
+  DISPATCH_REPORT: {
+    SR_NO: 'SR NO',
+    DISPATCH_ITEM: 'DISPATCH ITEM',
+    QTY: 'QTY',
+    BOM_SR_NO: 'SR NO',
+    BOM_ITEM: 'BOM ITEM',
+    USE_QTY: 'USE QTY',
+    UNIT: 'UNIT',
+    REF_NO: 'REF NO',
+    DATE: 'DATE',
+  },
 });
 
 module.exports = {

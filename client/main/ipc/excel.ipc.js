@@ -5,8 +5,9 @@ const { getConfig } = require('../config');
 const { request } = require('../httpClient');
 const { buildAllWorkbooks } = require('../excel/workbookBuilder');
 const { createMaterialWorkbook } = require('../excel/materialSheet');
-const { buildMaterialPdfHtml, buildPartyBomPdfHtml } = require('../excel/pdfBuilder');
+const { buildMaterialPdfHtml, buildPartyBomPdfHtml, buildDispatchReportPdfHtml } = require('../excel/pdfBuilder');
 const { createBomWorkbook } = require('../excel/bomSheet');
+const { createDispatchReportWorkbook } = require('../excel/dispatchReportSheet');
 const { getMaterialFileName } = require('../excel/fileNames');
 const { parseMaterialWorkbook } = require('../excel/importParser');
 const { parseBomWorkbook } = require('../excel/bomImportParser');
@@ -296,6 +297,68 @@ function registerExcelIpc() {
       fileName: path.basename(filePath),
       ...parseResult,
     };
+  });
+
+  // Export Dispatch Report as Excel
+  ipcMain.handle('excel:exportDispatchReport', async (event, { outwardNo, addressId } = {}) => {
+    const report = await request({
+      method: 'GET',
+      path: '/api/dispatch-report',
+      query: { outwardNo, ...(addressId ? { addressId } : {}) },
+    });
+    const workbook = createDispatchReportWorkbook(report);
+    const safeOutward = String(report.outwardNo || outwardNo || 'Report').replace(/[^a-zA-Z0-9_\-]/g, '_');
+    const defaultName = `Dispatch_Report_${safeOutward}.xlsx`;
+
+    const { canceled, filePath } = await dialog.showSaveDialog({
+      title: 'Export Dispatch Report (Excel)',
+      defaultPath: defaultName,
+      filters: [{ name: 'Excel Files', extensions: ['xlsx'] }],
+    });
+
+    if (canceled || !filePath) return { canceled: true };
+
+    await workbook.xlsx.writeFile(filePath);
+    return { canceled: false, filePath };
+  });
+
+  // Export Dispatch Report as A4 PDF
+  ipcMain.handle('excel:exportDispatchReportPdf', async (event, { outwardNo, addressId } = {}) => {
+    const report = await request({
+      method: 'GET',
+      path: '/api/dispatch-report',
+      query: { outwardNo, ...(addressId ? { addressId } : {}) },
+    });
+    const htmlContent = buildDispatchReportPdfHtml(report);
+    const safeOutward = String(report.outwardNo || outwardNo || 'Report').replace(/[^a-zA-Z0-9_\-]/g, '_');
+    const defaultName = `Dispatch_Report_${safeOutward}.pdf`;
+
+    const { canceled, filePath } = await dialog.showSaveDialog({
+      title: 'Export Dispatch Report (PDF)',
+      defaultPath: defaultName,
+      filters: [{ name: 'PDF Documents', extensions: ['pdf'] }],
+    });
+
+    if (canceled || !filePath) return { canceled: true };
+
+    const win = new BrowserWindow({
+      show: false,
+      webPreferences: {
+        offscreen: true,
+      },
+    });
+
+    await win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(htmlContent)}`);
+    const pdfBuffer = await win.webContents.printToPDF({
+      pageSize: 'A4',
+      landscape: false,
+      printBackground: true,
+    });
+
+    await fs.promises.writeFile(filePath, pdfBuffer);
+    win.destroy();
+
+    return { canceled: false, filePath };
   });
 }
 
