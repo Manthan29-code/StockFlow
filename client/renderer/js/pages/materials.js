@@ -3,8 +3,8 @@ const MaterialsPage = {
     container.innerHTML = `
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
         <div>
-          <h1 style="font-size: 22px;">Materials & Measurement Units</h1>
-          <p style="color: var(--neutral); font-size: 13.5px; margin-top: 4px;">Configure raw materials, components, and measurement units</p>
+          <h1 style="font-size: 22px;">Materials &  Units</h1>
+          <p style="color: var(--neutral); font-size: 13.5px; margin-top: 4px;">Configure raw materials, components, and  units</p>
         </div>
         <div style="display: flex; gap: 10px;">
           <button class="btn btn-secondary btn-sm" id="add-unit-btn">+ Add Unit</button>
@@ -25,7 +25,7 @@ const MaterialsPage = {
       <!-- Units Table -->
       <div class="card" style="padding: 0; overflow: hidden;">
         <div style="padding: 16px 20px; border-bottom: 1px solid var(--border);">
-          <h3 class="card-title">Measurement Units</h3>
+          <h3 class="card-title">Units</h3>
         </div>
         <div id="units-table-container">
           <div style="text-align: center; padding: 30px; color: var(--neutral);">Loading units...</div>
@@ -62,7 +62,6 @@ const MaterialsPage = {
             <tr>
               <th>Material Name</th>
               <th>Unit</th>
-              <th>Issue Mode</th>
               <th>Spec Label</th>
               <th>Status</th>
               <th class="num-cell">Total Stock</th>
@@ -74,7 +73,6 @@ const MaterialsPage = {
               <tr>
                 <td style="font-weight: 600;">${m.name}</td>
                 <td><span class="chip chip-neutral">${m.unit ? m.unit.code : '-'}</span></td>
-                <td>${m.deductBy === 'qty_x_piece_weight' ? 'Deduct Qty × Piece Weight' : 'Deduct Direct Quantity'}</td>
                 <td>${m.specLabel ? `<span class="chip chip-neutral">${m.specLabel}</span>` : '-'}</td>
                 <td>
                   <span class="chip ${m.isActive ? 'chip-success' : 'chip-neutral'}">
@@ -169,8 +167,8 @@ const MaterialsPage = {
           <div class="form-group">
             <label class="form-label">Issue Mode (How is stock deducted?)</label>
             <select name="deductBy" class="form-control" required>
-              <option value="direct">Deduct the quantity as entered (e.g. nos, pieces)</option>
-              <option value="qty_x_piece_weight">Deduct quantity × amount per piece (e.g. kg measured stock issued as counted pieces)</option>
+              <option value="direct">Quantity as entered (e.g. nos, pieces)</option>
+              <option value="qty_x_piece_weight">Quantity × amount per piece (e.g. kg measured stock issued as counted pieces)</option>
             </select>
           </div>
 
@@ -228,8 +226,8 @@ const MaterialsPage = {
           <div class="form-group">
             <label class="form-label">Issue Mode</label>
             <select name="deductBy" class="form-control">
-              <option value="direct" ${material.deductBy === 'direct' ? 'selected' : ''}>Deduct quantity directly</option>
-              <option value="qty_x_piece_weight" ${material.deductBy === 'qty_x_piece_weight' ? 'selected' : ''}>Deduct quantity × piece weight</option>
+              <option value="direct" ${material.deductBy === 'direct' ? 'selected' : ''}>Quantity directly</option>
+              <option value="qty_x_piece_weight" ${material.deductBy === 'qty_x_piece_weight' ? 'selected' : ''}>Quantity × piece weight</option>
             </select>
             <span style="font-size: 11px; color: var(--neutral);">Note: Cannot change issue mode if material has outgoing rows.</span>
           </div>
@@ -268,7 +266,7 @@ const MaterialsPage = {
 
   openAddUnitModal() {
     Modal.open({
-      title: 'Add Measurement Unit',
+      title: 'Add  Unit',
       bodyHtml: `
         <form id="add-unit-form">
           <div class="form-group">

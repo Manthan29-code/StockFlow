@@ -64,7 +64,7 @@ const EXPORT_HEADERS = Object.freeze({
     BOM_ITEM: 'BOM ITEM',
     USE_QTY: 'USE QTY',
     UNIT: 'UNIT',
-    REF_NO: 'REF NO',
+    REF_NO: 'INWARD NO',
     DATE: 'DATE',
   },
 });

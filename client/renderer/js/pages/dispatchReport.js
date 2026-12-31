@@ -377,7 +377,7 @@ const DispatchReportPage = {
                 <th>BOM ITEM</th>
                 <th>USE QTY</th>
                 <th>UNIT</th>
-                <th>REF NO</th>
+                <th>INWARD NO</th>
                 <th>DATE</th>
               </tr>
             </thead>

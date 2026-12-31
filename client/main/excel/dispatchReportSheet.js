@@ -59,7 +59,7 @@ function createDispatchReportWorkbook(report) {
   sheet.getColumn(5).width = 28;  // BOM ITEM
   sheet.getColumn(6).width = 12;  // USE QTY
   sheet.getColumn(7).width = 11;  // UNIT / INVOICE NO
-  sheet.getColumn(8).width = 15;  // REF NO
+  sheet.getColumn(8).width = 15;  // INWARD NO
   sheet.getColumn(9).width = 14;  // DATE
 
   const from = report.dispatchFrom || {};
