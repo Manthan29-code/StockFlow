@@ -369,26 +369,38 @@ const PartiesProductsPage = {
   },
 
   openAddProductModal() {
+    const selectedParty = this.selectedPartyId
+      ? this.parties.find((p) => p.id === this.selectedPartyId)
+      : null;
+
+    if (!selectedParty && this.parties.length === 0) {
+      Toast.show('Please create a party first', 'warning');
+      return;
+    }
+
     Modal.open({
-      title: 'Add New Product',
+      title: selectedParty ? `Add New Product — ${selectedParty.name}` : 'Add New Product',
       bodyHtml: `
         <form id="add-prod-form">
-          <div class="form-group">
-            <label class="form-label">Party / Customer</label>
-            <select name="partyId" class="form-control" required>
-              ${this.parties.map((p) => `<option value="${p.id}" ${p.id === this.selectedPartyId ? 'selected' : ''}>${p.name}</option>`).join('')}
-            </select>
-          </div>
+          ${selectedParty ? `<input type="hidden" name="partyId" value="${selectedParty.id}">` : `
+            <div class="form-group">
+              <label class="form-label">Party / Customer</label>
+              <select name="partyId" class="form-control" required>
+                ${this.parties.map((p) => `<option value="${p.id}">${p.name}</option>`).join('')}
+              </select>
+            </div>
+          `}
           <div class="form-group">
             <label class="form-label">Product Name & Specifications</label>
             <input type="text" name="name" class="form-control" required>
           </div>
         </form>
       `,
-      confirmText: 'Create Product',
+      confirmText: 'Create BOM',
       onConfirm: async () => {
         const form = document.getElementById('add-prod-form');
         const name = form.name.value.trim();
+        const partyId = form.partyId.value;
         const existing = this.products.find((p) => p.name.trim().toLowerCase() === name.toLowerCase());
         if (existing) {
           const partyName = existing.party ? existing.party.name : 'another party';
@@ -396,12 +408,12 @@ const PartiesProductsPage = {
           return false;
         }
         const created = await Api.post('/api/products', {
-          partyId: form.partyId.value,
+          partyId,
           name,
         });
         Toast.show('Product created successfully', 'success');
         this.selectedPartyId = created.partyId;
-        await this.loadData();
+        Router.navigate(`bom-editor?productId=${created.id}`);
         return true;
       },
     });

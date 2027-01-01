@@ -5,24 +5,29 @@ const BomEditorPage = {
   productData: null,
 
   async render(container, queryParams = {}) {
+    const hasExplicitProduct = Boolean(queryParams.productId);
     this.currentProductId = queryParams.productId || this.currentProductId;
 
     container.innerHTML = `
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
-        <div>
-          <h1 style="font-size: 22px;">Bill of Materials (BOM) Editor</h1>
-          <p style="color: var(--neutral); font-size: 13.5px; margin-top: 4px;">Define required materials and expected consumption per finished product</p>
-        </div>
+      <div style="display: flex; justify-content: end; align-items: center; margin-bottom: 24px;">
+        
         <button class="btn btn-primary btn-sm" id="add-bom-line-btn">+ Add BOM Line</button>
       </div>
 
       <div class="card" style="margin-bottom: 20px; padding: 16px 20px;">
-        <div style="display: flex; gap: 20px; align-items: center;">
-          <div style="flex: 1; max-width: 400px;">
-            <label class="form-label">Select Product</label>
-            <select id="bom-product-select" class="form-control" style="font-weight: 600;"></select>
-          </div>
-          <div id="product-meta-info" style="margin-top: 22px; font-size: 13.5px; color: var(--neutral);"></div>
+        <div style="display: flex; gap: 20px; align-items: center; flex-wrap: wrap;">
+          ${hasExplicitProduct ? `
+            <div style="flex: 1; min-width: 220px;">
+              <div style="font-size: 11.5px; font-weight: 600; color: var(--neutral); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px;">Product</div>
+              <div id="bom-product-label" style="font-size: 16px; font-weight: 700; color: var(--secondary);">Loading...</div>
+            </div>
+          ` : `
+            <div style="flex: 1; max-width: 400px;">
+              <label class="form-label">Select Product</label>
+              <select id="bom-product-select" class="form-control" style="font-weight: 600;"></select>
+            </div>
+          `}
+          <div id="product-meta-info" style="margin-top: ${hasExplicitProduct ? '0' : '22px'}; font-size: 13.5px; color: var(--neutral);"></div>
         </div>
       </div>
 
@@ -53,30 +58,30 @@ const BomEditorPage = {
       this.materials = materials;
 
       const select = document.getElementById('bom-product-select');
-      if (!select) return;
+      if (select) {
+        if (products.length === 0) {
+          select.innerHTML = '<option value="">No products created yet</option>';
+          document.getElementById('bom-lines-table-container').innerHTML = `
+            <div style="padding: 30px; text-align: center; color: var(--neutral);">Please create a product first.</div>
+          `;
+          return;
+        }
 
-      if (products.length === 0) {
-        select.innerHTML = '<option value="">No products created yet</option>';
-        document.getElementById('bom-lines-table-container').innerHTML = `
-          <div style="padding: 30px; text-align: center; color: var(--neutral);">Please create a product first.</div>
-        `;
-        return;
+        select.innerHTML = products.map((p) => {
+          const partyName = p.party ? p.party.name : 'Unknown Party';
+          return `<option value="${p.id}" ${p.id === this.currentProductId ? 'selected' : ''}>${partyName} — ${p.name}</option>`;
+        }).join('');
+
+        if (!this.currentProductId || !products.some((p) => p.id === this.currentProductId)) {
+          this.currentProductId = products[0].id;
+        }
+        select.value = this.currentProductId;
+
+        select.onchange = () => {
+          this.currentProductId = select.value;
+          this.loadProductBom();
+        };
       }
-
-      select.innerHTML = products.map((p) => {
-        const partyName = p.party ? p.party.name : 'Unknown Party';
-        return `<option value="${p.id}" ${p.id === this.currentProductId ? 'selected' : ''}>${partyName} — ${p.name}</option>`;
-      }).join('');
-
-      if (!this.currentProductId || !products.some((p) => p.id === this.currentProductId)) {
-        this.currentProductId = products[0].id;
-      }
-      select.value = this.currentProductId;
-
-      select.onchange = () => {
-        this.currentProductId = select.value;
-        this.loadProductBom();
-      };
 
       await this.loadProductBom();
     } catch (err) {
@@ -92,6 +97,10 @@ const BomEditorPage = {
       this.productData = product;
 
       const partyName = product.party ? product.party.name : '';
+      const productLabelEl = document.getElementById('bom-product-label');
+      if (productLabelEl) {
+        productLabelEl.textContent = product.name;
+      }
       document.getElementById('product-meta-info').innerHTML = `
         Customer: <strong>${partyName}</strong> &bull; Total Required Materials: <strong>${(product.bomLines || []).length}</strong>
       `;
