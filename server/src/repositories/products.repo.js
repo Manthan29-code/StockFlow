@@ -51,14 +51,13 @@ async function findByPartyAndName(partyId, name, client = prisma) {
 }
 
 async function findByName(name, client = prisma) {
-  return await client.product.findFirst({
-    where: {
-      name: { equals: name.trim(), mode: 'insensitive' },
-    },
+  const target = name.trim().toLowerCase();
+  const products = await client.product.findMany({
     include: {
       party: true,
     },
   });
+  return products.find((p) => p.name.trim().toLowerCase() === target) || null;
 }
 
 async function createProduct(data, client = prisma) {

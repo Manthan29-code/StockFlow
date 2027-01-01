@@ -6,10 +6,7 @@ const ImportWizardPage = {
 
   async render(container) {
     container.innerHTML = `
-      <div style="margin-bottom: 24px;">
-        <h1 style="font-size: 22px;">Excel Import Wizard</h1>
-        <p style="color: var(--neutral); font-size: 13.5px; margin-top: 4px;">Import legacy Excel stock sheets or Product BOM records with automated validation and previews</p>
-      </div>
+      
 
       <div class="card" style="margin-bottom: 24px; padding: 24px;">
         <div style="display: flex; gap: 20px; align-items: flex-end; flex-wrap: wrap;">

@@ -1,10 +1,7 @@
 const SettingsPage = {
   async render(container) {
     container.innerHTML = `
-      <div style="margin-bottom: 24px;">
-        <h1 style="font-size: 22px;">System Settings & Data Resilience</h1>
-        <p style="color: var(--neutral); font-size: 13.5px; margin-top: 4px;">Automated local backups, server connectivity, and disaster recovery restore</p>
-      </div>
+      
 
       <div style="display: flex; flex-direction: column; gap: 24px; max-width: 800px;">
         <!-- Server Connection -->

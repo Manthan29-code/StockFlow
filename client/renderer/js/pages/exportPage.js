@@ -1,10 +1,7 @@
 const ExportPage = {
   async render(container) {
     container.innerHTML = `
-      <div style="margin-bottom: 24px;">
-        <h1 style="font-size: 22px;">Excel Export Center</h1>
-        <p style="color: var(--neutral); font-size: 13.5px; margin-top: 4px;">Export complete material ledgers and product BOMs to formatted Excel (.xlsx) workbooks</p>
-      </div>
+      
 
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 24px;">
         <!-- Option 1: Export All Workbooks Live -->

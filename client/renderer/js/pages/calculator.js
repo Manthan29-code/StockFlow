@@ -4,10 +4,7 @@ const CalculatorPage = {
 
   async render(container) {
     container.innerHTML = `
-      <div style="margin-bottom: 24px;">
-        <h1 style="font-size: 22px;">Material Planning</h1>
-        <p style="color: var(--neutral); font-size: 13.5px; margin-top: 4px;">Calculate raw material requirements and verify live stock availability against Bill of Materials</p>
-      </div>
+      
 
       <div class="card" style="margin-bottom: 24px; padding: 24px;">
         <form id="calc-form" style="display: flex; gap: 20px; align-items: flex-end; flex-wrap: wrap;">
@@ -22,8 +19,8 @@ const CalculatorPage = {
             <div id="calc-product-dropdown" class="card no-scrollbar" style="display: none; position: absolute; top: calc(100% + 4px); left: 0; width: 100%; max-height: 280px; overflow-y: auto; z-index: 100; box-shadow: var(--shadow-lg); padding: 4px 0; border: 1px solid var(--border); background: #FFFFFF;"></div>
           </div>
           <div style="flex: 1; min-width: 160px;">
-            <label class="form-label">Planned  Quantity</label>
-            <input type="number" id="calc-qty-input" class="form-control" value="100" min="1" step="any" required>
+            <label class="form-label">Outward Quantity</label>
+            <input type="number" id="calc-qty-input" class="form-control" min="1" step="any" required>
           </div>
           <div>
             <button type="submit" class="btn btn-primary" style="height: 38px;">Calculate Requirements</button>
@@ -64,9 +61,17 @@ const CalculatorPage = {
         return;
       }
 
-      // Default select first product or previously selected product
-      let chosen = products.find((p) => p.id === this.selectedProductId) || products[0];
-      this.selectProduct(chosen);
+      // Restore previously selected product if any; otherwise leave search empty
+      const chosen = this.selectedProductId
+        ? products.find((p) => p.id === this.selectedProductId)
+        : null;
+      if (chosen) {
+        this.selectProduct(chosen);
+      } else {
+        this.selectedProductId = null;
+        searchInput.value = '';
+        if (hiddenId) hiddenId.value = '';
+      }
 
       // Render Dropdown List
       const renderDropdown = (query = '') => {
@@ -147,9 +152,18 @@ const CalculatorPage = {
         }
       });
 
-      // Auto-run first calculation only if form container is still attached
-      if (document.getElementById('calc-results-container')) {
-        this.calculate();
+      // Auto-run calculation only if a product is selected
+      const resultsEl = document.getElementById('calc-results-container');
+      if (resultsEl) {
+        if (this.selectedProductId) {
+          this.calculate();
+        } else {
+          resultsEl.innerHTML = `
+            <div style="text-align: center; padding: 50px 20px; background: #FFFFFF; border-radius: var(--radius-lg); border: 1px dashed var(--border); color: var(--neutral);">
+              Search or select a finished product above to calculate material requirements.
+            </div>
+          `;
+        }
       }
     } catch (err) {
       Toast.show(err.message, 'error');

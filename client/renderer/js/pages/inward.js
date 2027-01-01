@@ -65,8 +65,8 @@ const InwardPage = {
         const found = materials.find((m) => m.id === this.currentMaterialId);
         searchInput.value = found ? found.name : '';
       } else {
-        this.currentMaterialId = materials[0].id;
-        searchInput.value = materials[0].name;
+        this.currentMaterialId = null;
+        searchInput.value = '';
       }
 
       const renderDropdownItems = (filterText = '') => {
@@ -127,7 +127,20 @@ const InwardPage = {
         }
       });
 
-      await this.loadLedger();
+      if (this.currentMaterialId) {
+        await this.loadLedger();
+      } else {
+        const totalStockEl = document.getElementById('inward-total-stock');
+        if (totalStockEl) totalStockEl.textContent = '-';
+        const entriesEl = document.getElementById('inward-entries-container');
+        if (entriesEl) {
+          entriesEl.innerHTML = `
+            <div style="text-align: center; padding: 50px 20px; background: #FFFFFF; border-radius: var(--radius-lg); border: 1px dashed var(--border); color: var(--neutral);">
+              Search or select a material above to view or add inward entries.
+            </div>
+          `;
+        }
+      }
     } catch (err) {
       Toast.show(err.message, 'error');
     }
@@ -317,7 +330,20 @@ const InwardPage = {
           });
 
           Toast.show('Incoming entry recorded successfully', 'success');
-          await this.loadLedger();
+          if (this.currentMaterialId) {
+        await this.loadLedger();
+      } else {
+        const totalStockEl = document.getElementById('inward-total-stock');
+        if (totalStockEl) totalStockEl.textContent = '-';
+        const entriesEl = document.getElementById('inward-entries-container');
+        if (entriesEl) {
+          entriesEl.innerHTML = `
+            <div style="text-align: center; padding: 50px 20px; background: #FFFFFF; border-radius: var(--radius-lg); border: 1px dashed var(--border); color: var(--neutral);">
+              Search or select a material above to view or add inward entries.
+            </div>
+          `;
+        }
+      }
           return true;
         } catch (err) {
           Toast.show(err.message || 'Failed to record entry', 'error');
@@ -369,7 +395,20 @@ const InwardPage = {
           version: entry.version,
         });
         Toast.show('Incoming entry updated', 'success');
+        if (this.currentMaterialId) {
         await this.loadLedger();
+      } else {
+        const totalStockEl = document.getElementById('inward-total-stock');
+        if (totalStockEl) totalStockEl.textContent = '-';
+        const entriesEl = document.getElementById('inward-entries-container');
+        if (entriesEl) {
+          entriesEl.innerHTML = `
+            <div style="text-align: center; padding: 50px 20px; background: #FFFFFF; border-radius: var(--radius-lg); border: 1px dashed var(--border); color: var(--neutral);">
+              Search or select a material above to view or add inward entries.
+            </div>
+          `;
+        }
+      }
         return true;
       },
     });
@@ -383,7 +422,20 @@ const InwardPage = {
       onConfirm: async () => {
         await Api.delete(`/api/incoming/${entryId}`);
         Toast.show('Incoming entry deleted', 'success');
+        if (this.currentMaterialId) {
         await this.loadLedger();
+      } else {
+        const totalStockEl = document.getElementById('inward-total-stock');
+        if (totalStockEl) totalStockEl.textContent = '-';
+        const entriesEl = document.getElementById('inward-entries-container');
+        if (entriesEl) {
+          entriesEl.innerHTML = `
+            <div style="text-align: center; padding: 50px 20px; background: #FFFFFF; border-radius: var(--radius-lg); border: 1px dashed var(--border); color: var(--neutral);">
+              Search or select a material above to view or add inward entries.
+            </div>
+          `;
+        }
+      }
       },
     });
   },

@@ -1,11 +1,7 @@
 const MaterialsPage = {
   async render(container) {
     container.innerHTML = `
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
-        <div>
-          <h1 style="font-size: 22px;">Materials &  Units</h1>
-          <p style="color: var(--neutral); font-size: 13.5px; margin-top: 4px;">Configure raw materials, components, and  units</p>
-        </div>
+      <div style="display: flex; justify-content: end; align-items: center; margin-bottom: 24px;">
         <div style="display: flex; gap: 10px;">
           <button class="btn btn-secondary btn-sm" id="add-unit-btn">+ Add Unit</button>
           <button class="btn btn-primary btn-sm" id="add-material-btn">+ Add Material</button>

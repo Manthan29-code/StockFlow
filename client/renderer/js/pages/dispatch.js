@@ -1,29 +1,24 @@
 const DispatchPage = {
   products: [],
   selectedProductId: null,
+  lastSavedOutwardNo: null,
   dispatches: [],
 
   async render(container) {
+    this.lastSavedOutwardNo = null;
     container.innerHTML = `
-      <div style="margin-bottom: 24px;">
-        <h1 style="font-size: 22px;">Dispatch</h1>
-        <p style="color: var(--neutral); font-size: 13.5px; margin-top: 4px;">Record production dispatches and manage outward dispatch history</p>
-      </div>
-
-      <!-- Record Production & Issue Materials Form Card -->
+       <!-- Record Production & Issue Materials Form Card -->
       <div class="card" style="margin-bottom: 24px; padding: 24px; background: #FFFFFF; border: 1px solid var(--border);">
         <h3 style="font-size: 16px; font-weight: 700; color: var(--secondary); margin-bottom: 6px;">
           Record Production & Issue Materials
         </h3>
-        <p style="font-size: 13px; color: var(--neutral); margin-bottom: 20px;">
-          Automatically deducts all BOM materials from live stock using FIFO inward allocation.
-        </p>
+        
 
         <form id="dispatch-form" style="display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap;">
           <div style="flex: 2; min-width: 280px; position: relative;">
             <label class="form-label">Search Finished Product</label>
             <div style="position: relative;">
-              <input type="text" id="dispatch-product-search" class="form-control" autocomplete="off" style="font-weight: 600; padding-right: 30px;" required>
+              <input type="text" id="dispatch-product-search" class="form-control" placeholder="Search finished product..." autocomplete="off" style="font-weight: 600; padding-right: 30px;" required>
               <span id="dispatch-product-clear" title="Clear / View All" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); cursor: pointer; color: var(--neutral); font-size: 16px; font-weight: bold; line-height: 1; user-select: none;">&times;</span>
             </div>
             <input type="hidden" id="dispatch-product-id" required>
@@ -31,8 +26,8 @@ const DispatchPage = {
             <div id="dispatch-product-dropdown" class="card no-scrollbar" style="display: none; position: absolute; top: calc(100% + 4px); left: 0; width: 100%; max-height: 280px; overflow-y: auto; z-index: 100; box-shadow: var(--shadow-lg); padding: 4px 0; border: 1px solid var(--border); background: #FFFFFF;"></div>
           </div>
           <div style="flex: 1; min-width: 140px;">
-            <label class="form-label">Planned Quantity</label>
-            <input type="number" id="dispatch-qty-input" class="form-control" value="100" min="1" step="any" required>
+            <label class="form-label">Outward Quantity</label>
+            <input type="number" id="dispatch-qty-input" class="form-control" min="1" step="any" required>
           </div>
           <div style="flex: 1; min-width: 150px;">
             <label class="form-label">Outward Date</label>
@@ -42,9 +37,12 @@ const DispatchPage = {
             <label class="form-label">Outward No</label>
             <input type="text" id="dispatch-outward-no-input" class="form-control" required>
           </div>
-          <div>
+          <div style="display: flex; gap: 10px; align-items: center;">
             <button type="submit" id="dispatch-submit-btn" class="btn btn-primary" style="height: 38px; font-weight: 600; padding: 0 20px;">
-              Issue Material & Deduct Stock &rarr;
+              Save
+            </button>
+            <button type="button" id="dispatch-view-btn" class="btn btn-secondary" style="height: 38px; font-weight: 600; padding: 0 18px;" disabled>
+              View
             </button>
           </div>
         </form>
@@ -63,7 +61,7 @@ const DispatchPage = {
               <tr>
                 <th style="text-align: center;">PARTY NAME</th>
                 <th style="text-align: center;">PRODUCT NAME</th>
-                <th style="text-align: center;">PLANNED QUANTITY</th>
+                <th style="text-align: center;">OUTWARD QUANTITY</th>
                 <th style="text-align: center;">OUTWARD DATE</th>
                 <th style="text-align: center;">OUTWARD NO</th>
                 <th style="text-align: center;">ACTIONS</th>
@@ -89,6 +87,15 @@ const DispatchPage = {
       };
     }
 
+    const viewBtn = document.getElementById('dispatch-view-btn');
+    if (viewBtn) {
+      viewBtn.onclick = () => {
+        if (!this.lastSavedOutwardNo) return;
+        DispatchReportPage.currentOutwardNo = this.lastSavedOutwardNo;
+        Router.navigate('dispatch-report');
+      };
+    }
+
     await this.initProducts();
     await this.loadDispatches();
   },
@@ -111,8 +118,16 @@ const DispatchPage = {
         return;
       }
 
-      let chosen = products.find((p) => p.id === this.selectedProductId) || products[0];
-      this.selectProduct(chosen);
+      const chosen = this.selectedProductId
+        ? products.find((p) => p.id === this.selectedProductId)
+        : null;
+      if (chosen) {
+        this.selectProduct(chosen);
+      } else {
+        this.selectedProductId = null;
+        searchInput.value = '';
+        if (hiddenId) hiddenId.value = '';
+      }
 
       const renderDropdown = (query = '') => {
         const q = query.toLowerCase().trim();
@@ -232,6 +247,10 @@ const DispatchPage = {
         outDate,
       });
 
+      this.lastSavedOutwardNo = res.outwardNo || outwardNo;
+      const viewBtn = document.getElementById('dispatch-view-btn');
+      if (viewBtn) viewBtn.disabled = false;
+
       Toast.show(`Successfully recorded dispatch for ${Format.number(quantity)} units of ${res.productName || 'product'}! All materials deducted.`, 'success', 5000);
       if (outwardNoInput) outwardNoInput.value = '';
       await this.loadDispatches();
@@ -239,7 +258,7 @@ const DispatchPage = {
       Toast.show(err.message || 'Failed to record dispatch', 'error');
     } finally {
       submitBtn.disabled = false;
-      submitBtn.textContent = 'Issue Material & Deduct Stock \u2192';
+      submitBtn.textContent = 'Save';
     }
   },
 
@@ -317,7 +336,7 @@ const DispatchPage = {
           </div>
 
           <div class="form-group">
-            <label class="form-label">Planned Quantity</label>
+            <label class="form-label">Dispatch Quantity</label>
             <input type="number" id="edit-disp-qty" class="form-control" value="${dispatch.plannedQuantity}" min="1" step="any" required>
           </div>
 
@@ -343,7 +362,7 @@ const DispatchPage = {
         const outwardNo = document.getElementById('edit-disp-outward-no').value.trim();
 
         if (!quantity || quantity <= 0) {
-          Toast.show('Planned quantity must be greater than zero', 'warning');
+          Toast.show('Dispatch quantity must be greater than zero', 'warning');
           return false;
         }
         if (!outDate) {

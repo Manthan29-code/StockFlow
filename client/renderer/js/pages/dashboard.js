@@ -3,8 +3,6 @@ const DashboardPage = {
     container.innerHTML = `
       <div style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center;">
         <div>
-          <h1 style="font-size: 22px;">Material Inventory Overview</h1>
-          <p style="color: var(--neutral); font-size: 13.5px; margin-top: 4px;">Live summary of raw materials, components and available stock</p>
         </div>
         <div>
           <button class="btn btn-secondary btn-sm" id="dashboard-refresh-btn">Refresh</button>

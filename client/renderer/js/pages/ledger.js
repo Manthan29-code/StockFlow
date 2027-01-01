@@ -88,8 +88,8 @@ const LedgerPage = {
         const found = materials.find((m) => m.id === this.currentMaterialId);
         searchInput.value = found ? found.name : '';
       } else {
-        this.currentMaterialId = materials[0].id;
-        searchInput.value = materials[0].name;
+        this.currentMaterialId = null;
+        searchInput.value = '';
       }
 
       const renderDropdownItems = (filterText = '') => {
@@ -150,7 +150,22 @@ const LedgerPage = {
         }
       });
 
-      await this.loadLedger();
+      if (this.currentMaterialId) {
+        await this.loadLedger();
+      } else {
+        const totalStockEl = document.getElementById('ledger-total-stock');
+        if (totalStockEl) totalStockEl.textContent = '-';
+        const countsEl = document.getElementById('ledger-entry-counts');
+        if (countsEl) countsEl.textContent = '';
+        const entriesEl = document.getElementById('ledger-entries-container');
+        if (entriesEl) {
+          entriesEl.innerHTML = `
+            <div style="text-align: center; padding: 50px 20px; background: #FFFFFF; border-radius: var(--radius-lg); border: 1px dashed var(--border); color: var(--neutral);">
+              Search or select a material above to view its report.
+            </div>
+          `;
+        }
+      }
     } catch (err) {
       Toast.show(err.message, 'error');
     }
@@ -377,7 +392,22 @@ const LedgerPage = {
             version: targetRow.version,
           });
           Toast.show('Outgoing row updated', 'success');
-          await this.loadLedger();
+          if (this.currentMaterialId) {
+        await this.loadLedger();
+      } else {
+        const totalStockEl = document.getElementById('ledger-total-stock');
+        if (totalStockEl) totalStockEl.textContent = '-';
+        const countsEl = document.getElementById('ledger-entry-counts');
+        if (countsEl) countsEl.textContent = '';
+        const entriesEl = document.getElementById('ledger-entries-container');
+        if (entriesEl) {
+          entriesEl.innerHTML = `
+            <div style="text-align: center; padding: 50px 20px; background: #FFFFFF; border-radius: var(--radius-lg); border: 1px dashed var(--border); color: var(--neutral);">
+              Search or select a material above to view its report.
+            </div>
+          `;
+        }
+      }
           return true;
         } catch (err) {
           Toast.show(err.message || 'Failed to update row', 'error');
@@ -395,7 +425,22 @@ const LedgerPage = {
       onConfirm: async () => {
         await Api.delete(`/api/outgoing/${rowId}`);
         Toast.show('Outgoing row deleted', 'success');
+        if (this.currentMaterialId) {
         await this.loadLedger();
+      } else {
+        const totalStockEl = document.getElementById('ledger-total-stock');
+        if (totalStockEl) totalStockEl.textContent = '-';
+        const countsEl = document.getElementById('ledger-entry-counts');
+        if (countsEl) countsEl.textContent = '';
+        const entriesEl = document.getElementById('ledger-entries-container');
+        if (entriesEl) {
+          entriesEl.innerHTML = `
+            <div style="text-align: center; padding: 50px 20px; background: #FFFFFF; border-radius: var(--radius-lg); border: 1px dashed var(--border); color: var(--neutral);">
+              Search or select a material above to view its report.
+            </div>
+          `;
+        }
+      }
       },
     });
   },

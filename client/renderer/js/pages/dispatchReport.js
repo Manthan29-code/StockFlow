@@ -28,11 +28,8 @@ const DispatchReportPage = {
     }
 
     container.innerHTML = `
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
-        <div>
-          <h1 style="font-size: 22px;">Dispatch Report</h1>
-          <p style="color: var(--neutral); font-size: 13.5px; margin-top: 4px;">Search by Outward No (Invoice No) to view and export Dispatch Reports in Excel or A4 PDF</p>
-        </div>
+      <div style="display: flex; justify-content: end; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+
         <div style="display: flex; gap: 10px;">
           <button id="dr-export-excel-btn" class="btn btn-secondary" disabled>Export Excel (.xlsx)</button>
           <button id="dr-export-pdf-btn" class="btn btn-primary" disabled>Export PDF (A4)</button>
@@ -79,11 +76,6 @@ const DispatchReportPage = {
     this.bindEvents();
 
     if (this.currentOutwardNo) {
-      await this.fetchReport(this.currentOutwardNo);
-    } else if (this.outwardList.length > 0) {
-      this.currentOutwardNo = this.outwardList[0].outwardNo;
-      const input = document.getElementById('dr-outward-search');
-      if (input) input.value = this.currentOutwardNo;
       await this.fetchReport(this.currentOutwardNo);
     }
   },

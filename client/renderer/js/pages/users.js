@@ -5,8 +5,6 @@ const UsersPage = {
     container.innerHTML = `
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; gap: 16px; flex-wrap: wrap;">
         <div>
-          <h1 style="font-size: 22px;">User Access & Security</h1>
-          <p style="color: var(--neutral); font-size: 13.5px; margin-top: 4px;">Manage operator accounts, administrator roles, and permissions</p>
         </div>
         <div style="display: flex; gap: 12px; align-items: center;">
           <div style="position: relative;">

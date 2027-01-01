@@ -7,8 +7,6 @@ const PartiesProductsPage = {
     container.innerHTML = `
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;">
         <div>
-          <h1 style="font-size: 22px;">Parties & Products</h1>
-          <p style="color: var(--neutral); font-size: 13.5px; margin-top: 4px;">Manage customer parties and finished manufactured products</p>
         </div>
         <div style="display: flex; gap: 10px;">
           <button class="btn btn-secondary btn-sm" id="export-bom-btn">Export</button>
