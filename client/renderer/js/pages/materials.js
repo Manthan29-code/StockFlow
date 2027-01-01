@@ -59,7 +59,6 @@ const MaterialsPage = {
               <th>Material Name</th>
               <th>Unit</th>
               <th>Spec Label</th>
-              <th>Status</th>
               <th class="num-cell">Total Stock</th>
               <th style="text-align: right;">Actions</th>
             </tr>
@@ -70,20 +69,12 @@ const MaterialsPage = {
                 <td style="font-weight: 600;">${m.name}</td>
                 <td><span class="chip chip-neutral">${m.unit ? m.unit.code : '-'}</span></td>
                 <td>${m.specLabel ? `<span class="chip chip-neutral">${m.specLabel}</span>` : '-'}</td>
-                <td>
-                  <span class="chip ${m.isActive ? 'chip-success' : 'chip-neutral'}">
-                    ${m.isActive ? 'Active' : 'Archived'}
-                  </span>
-                </td>
                 <td class="num-cell" style="font-weight: 700; font-family: var(--font-mono);">
                   ${Format.number(m.stock || 0)} ${m.unit ? m.unit.code : ''}
                 </td>
                 <td style="text-align: right; white-space: nowrap;">
                   <div style="display: inline-flex; gap: 6px; justify-content: flex-end;">
                     <button class="btn btn-secondary btn-sm edit-mat-btn" data-id="${m.id}">Edit</button>
-                    <button class="btn btn-secondary btn-sm toggle-mat-btn" data-id="${m.id}" data-active="${m.isActive}">
-                      ${m.isActive ? 'Archive' : 'Activate'}
-                    </button>
                   </div>
                 </td>
               </tr>
@@ -94,10 +85,6 @@ const MaterialsPage = {
 
       container.querySelectorAll('.edit-mat-btn').forEach((btn) => {
         btn.onclick = () => this.openEditMaterialModal(btn.getAttribute('data-id'));
-      });
-
-      container.querySelectorAll('.toggle-mat-btn').forEach((btn) => {
-        btn.onclick = () => this.toggleMaterialStatus(btn.getAttribute('data-id'), btn.getAttribute('data-active') === 'true');
       });
     } catch (err) {
       container.innerHTML = `<div style="color: var(--error); padding: 20px;">${err.message}</div>`;

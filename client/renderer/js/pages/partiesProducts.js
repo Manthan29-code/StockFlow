@@ -251,7 +251,6 @@ const PartiesProductsPage = {
           <tr>
             <th>Product Name / Specification</th>
             <th>BOM Lines</th>
-            <th>Status</th>
             <th style="text-align: right;">Actions</th>
           </tr>
         </thead>
@@ -260,18 +259,10 @@ const PartiesProductsPage = {
             <tr>
               <td style="font-weight: 600; color: var(--secondary);">${prod.name}</td>
               <td><span class="chip chip-neutral">${(prod.bomLines || []).length} materials</span></td>
-              <td>
-                <span class="chip ${prod.isActive ? 'chip-success' : 'chip-neutral'}">
-                  ${prod.isActive ? 'Active' : 'Archived'}
-                </span>
-              </td>
               <td style="text-align: right; white-space: nowrap;">
                 <div style="display: inline-flex; gap: 6px; justify-content: flex-end; align-items: center;">
                   <a href="#bom-editor?productId=${prod.id}" class="btn btn-secondary btn-sm" style="padding: 3px 8px; font-size: 11.5px;">Edit BOM &rarr;</a>
                   <button class="btn btn-secondary btn-sm edit-prod-btn" data-id="${prod.id}" style="padding: 3px 8px; font-size: 11.5px;">Edit</button>
-                  ${State.isAdmin() ? `
-                    <button class="btn btn-secondary btn-sm delete-prod-btn" data-id="${prod.id}" style="padding: 3px 8px; font-size: 11.5px; color: var(--error);">Delete</button>
-                  ` : ''}
                 </div>
               </td>
             </tr>
@@ -282,10 +273,6 @@ const PartiesProductsPage = {
 
     container.querySelectorAll('.edit-prod-btn').forEach((btn) => {
       btn.onclick = () => this.openEditProductModal(btn.getAttribute('data-id'));
-    });
-
-    container.querySelectorAll('.delete-prod-btn').forEach((btn) => {
-      btn.onclick = () => this.confirmDeleteProduct(btn.getAttribute('data-id'));
     });
   },
 

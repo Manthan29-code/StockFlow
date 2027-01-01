@@ -29,11 +29,7 @@ const DispatchReportPage = {
 
     container.innerHTML = `
       <div style="display: flex; justify-content: end; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
-
-        <div style="display: flex; gap: 10px;">
-          <button id="dr-export-excel-btn" class="btn btn-secondary" disabled>Export Excel (.xlsx)</button>
-          <button id="dr-export-pdf-btn" class="btn btn-primary" disabled>Export PDF (A4)</button>
-        </div>
+        <button id="dr-export-btn" class="btn btn-secondary" disabled>Export</button>
       </div>
 
       <!-- Search & Dispatch From Controls -->
@@ -119,8 +115,7 @@ const DispatchReportPage = {
     const addressSelect = document.getElementById('dr-address-select');
     const editAddrBtn = document.getElementById('dr-edit-address-btn');
     const addAddrBtn = document.getElementById('dr-add-address-btn');
-    const exportExcelBtn = document.getElementById('dr-export-excel-btn');
-    const exportPdfBtn = document.getElementById('dr-export-pdf-btn');
+    const exportBtn = document.getElementById('dr-export-btn');
 
     const renderDropdown = (query = '') => {
       if (!dropdown) return;
@@ -220,37 +215,76 @@ const DispatchReportPage = {
       addAddrBtn.onclick = () => this.openAddressModal(false);
     }
 
-    if (exportExcelBtn) {
-      exportExcelBtn.onclick = async () => {
-        if (!this.currentReport) return;
-        try {
-          exportExcelBtn.disabled = true;
-          const res = await window.api.exportDispatchReport(this.currentReport.outwardNo, this.selectedAddressId);
-          if (!res.canceled) {
-            Toast.show('Dispatch Report Excel exported successfully', 'success');
-          }
-        } catch (err) {
-          Toast.show(err.message || 'Excel export failed', 'error');
-        } finally {
-          exportExcelBtn.disabled = false;
-        }
-      };
+    if (exportBtn) {
+      exportBtn.onclick = () => this.openExportModal();
+    }
+  },
+
+  openExportModal() {
+    if (!this.currentReport) {
+      Toast.show('Please search and load a Dispatch Report first', 'warning');
+      return;
     }
 
-    if (exportPdfBtn) {
-      exportPdfBtn.onclick = async () => {
-        if (!this.currentReport) return;
+    const outwardNo = this.currentReport.outwardNo;
+    let chosenFormat = 'excel';
+
+    Modal.open({
+      title: 'Export Dispatch Report',
+      bodyHtml: `
+        <div style="font-size: 13.5px; color: var(--secondary); margin-bottom: 16px;">
+          Choose the export format for Outward No <strong>${this.escapeHtml(outwardNo)}</strong>:
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 8px;">
+          <div id="dr-format-card-excel" style="border: 2px solid var(--primary); background: #F0F4FF; border-radius: var(--radius-md); padding: 18px 16px; cursor: pointer; text-align: center; transition: all 0.15s;">
+            <div style="font-weight: 700; color: var(--secondary); font-size: 14.5px;">Excel (.xlsx)</div>
+            <div style="font-size: 11.5px; color: var(--neutral); margin-top: 4px;">Standard dispatch workbook</div>
+          </div>
+          <div id="dr-format-card-pdf" style="border: 2px solid var(--border); background: #FFFFFF; border-radius: var(--radius-md); padding: 18px 16px; cursor: pointer; text-align: center; transition: all 0.15s;">
+            <div style="font-weight: 700; color: var(--secondary); font-size: 14.5px;">PDF Document (.pdf)</div>
+            <div style="font-size: 11.5px; color: var(--neutral); margin-top: 4px;">Print-ready A4 document</div>
+          </div>
+        </div>
+      `,
+      confirmText: 'Export Now',
+      onConfirm: async () => {
         try {
-          exportPdfBtn.disabled = true;
-          const res = await window.api.exportDispatchReportPdf(this.currentReport.outwardNo, this.selectedAddressId);
-          if (!res.canceled) {
-            Toast.show('Dispatch Report A4 PDF exported successfully', 'success');
+          if (chosenFormat === 'pdf') {
+            const res = await window.api.exportDispatchReportPdf(outwardNo, this.selectedAddressId);
+            if (res && !res.canceled) {
+              Toast.show('Dispatch Report A4 PDF exported successfully', 'success');
+              return true;
+            }
+          } else {
+            const res = await window.api.exportDispatchReport(outwardNo, this.selectedAddressId);
+            if (res && !res.canceled) {
+              Toast.show('Dispatch Report Excel exported successfully', 'success');
+              return true;
+            }
           }
         } catch (err) {
-          Toast.show(err.message || 'PDF export failed', 'error');
-        } finally {
-          exportPdfBtn.disabled = false;
+          Toast.show(`Export failed: ${err.message}`, 'error');
+          return false;
         }
+      },
+    });
+
+    const cardExcel = document.getElementById('dr-format-card-excel');
+    const cardPdf = document.getElementById('dr-format-card-pdf');
+    if (cardExcel && cardPdf) {
+      cardExcel.onclick = () => {
+        chosenFormat = 'excel';
+        cardExcel.style.borderColor = 'var(--primary)';
+        cardExcel.style.background = '#F0F4FF';
+        cardPdf.style.borderColor = 'var(--border)';
+        cardPdf.style.background = '#FFFFFF';
+      };
+      cardPdf.onclick = () => {
+        chosenFormat = 'pdf';
+        cardPdf.style.borderColor = 'var(--primary)';
+        cardPdf.style.background = '#F0F4FF';
+        cardExcel.style.borderColor = 'var(--border)';
+        cardExcel.style.background = '#FFFFFF';
       };
     }
   },
@@ -258,8 +292,7 @@ const DispatchReportPage = {
   async fetchReport(outwardNo) {
     const trimmed = String(outwardNo || '').trim();
     const preview = document.getElementById('dr-preview-container');
-    const excelBtn = document.getElementById('dr-export-excel-btn');
-    const pdfBtn = document.getElementById('dr-export-pdf-btn');
+    const exportBtn = document.getElementById('dr-export-btn');
 
     if (!trimmed) {
       Toast.show('Please enter an Outward No', 'warning');
@@ -277,12 +310,10 @@ const DispatchReportPage = {
       const report = await Api.get(`/api/dispatch-report?${qs.toString()}`);
       this.currentReport = report;
       this.renderReportPreview(report);
-      if (excelBtn) excelBtn.disabled = false;
-      if (pdfBtn) pdfBtn.disabled = false;
+      if (exportBtn) exportBtn.disabled = false;
     } catch (err) {
       this.currentReport = null;
-      if (excelBtn) excelBtn.disabled = true;
-      if (pdfBtn) pdfBtn.disabled = true;
+      if (exportBtn) exportBtn.disabled = true;
       if (preview) {
         preview.innerHTML = `<div style="text-align: center; padding: 30px; color: var(--danger);">${this.escapeHtml(err.message || 'Dispatch report not found')}</div>`;
       }
