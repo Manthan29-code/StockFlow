@@ -1,4 +1,4 @@
-const { ipcMain, dialog, BrowserWindow } = require('electron');
+const { ipcMain, dialog, BrowserWindow, app } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { getConfig } = require('../config');
@@ -21,11 +21,43 @@ async function openPrintPreviewWindow(htmlContent, windowTitle = 'Print Preview'
   const toolbarCss = `
     <style>
       @media screen {
-        body { padding-top: 56px !important; background: #ffffff; }
+        html, body {
+          background: #2b2b2b !important;
+          margin: 0 !important;
+          padding: 0 !important;
+        }
+        .a4-preview-backdrop {
+          padding: 66px 24px 32px 24px;
+          min-height: 100vh;
+          display: flex;
+          justify-content: center;
+          align-items: flex-start;
+          background: #2b2b2b;
+        }
+        .a4-preview-sheet {
+          width: 210mm;
+          min-height: 297mm;
+          background: #ffffff;
+          padding: 12mm 10mm;
+          box-shadow: 0 10px 32px rgba(0, 0, 0, 0.5);
+          box-sizing: border-box;
+        }
       }
       @media print {
         .no-print { display: none !important; }
-        body { padding-top: 0 !important; }
+        .a4-preview-backdrop {
+          padding: 0 !important;
+          margin: 0 !important;
+          background: #ffffff !important;
+          display: block !important;
+        }
+        .a4-preview-sheet {
+          width: auto !important;
+          min-height: auto !important;
+          padding: 0 !important;
+          margin: 0 !important;
+          box-shadow: none !important;
+        }
       }
       .no-print-toolbar {
         position: fixed;
@@ -42,7 +74,7 @@ async function openPrintPreviewWindow(htmlContent, windowTitle = 'Print Preview'
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
         font-size: 13px;
         z-index: 99999;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+        box-shadow: 0 2px 6px rgba(0,0,0,0.35);
       }
       .no-print-btn {
         border: none;
@@ -69,8 +101,8 @@ async function openPrintPreviewWindow(htmlContent, windowTitle = 'Print Preview'
     <div class="no-print no-print-toolbar">
       <div style="font-weight: 600;">${String(windowTitle).replace(/</g, '&lt;')}</div>
       <div style="display: flex; gap: 8px;">
-        <button type="button" class="no-print-btn no-print-btn-primary" onclick="window.print()">Print</button>
-        <button type="button" class="no-print-btn no-print-btn-secondary" onclick="window.close()">Close</button>
+        <button type="button" id="sf-print-btn" class="no-print-btn no-print-btn-primary">Print</button>
+        <button type="button" id="sf-close-btn" class="no-print-btn no-print-btn-secondary">Close</button>
       </div>
     </div>
   `;
@@ -81,24 +113,35 @@ async function openPrintPreviewWindow(htmlContent, windowTitle = 'Print Preview'
   } else {
     previewHtml = `${toolbarCss}${previewHtml}`;
   }
-  if (previewHtml.includes('<body>')) {
-    previewHtml = previewHtml.replace('<body>', `<body>${toolbarHtml}`);
+  if (previewHtml.includes('<body>') && previewHtml.includes('</body>')) {
+    previewHtml = previewHtml
+      .replace('<body>', `<body>${toolbarHtml}<div class="a4-preview-backdrop"><div class="a4-preview-sheet">`)
+      .replace('</body>', `</div></div></body>`);
   } else {
-    previewHtml = `${toolbarHtml}${previewHtml}`;
+    previewHtml = `${toolbarHtml}<div class="a4-preview-backdrop"><div class="a4-preview-sheet">${previewHtml}</div></div>`;
   }
 
+  const tempFile = path.join(app.getPath('temp'), `stockflow-print-preview-${Date.now()}.html`);
+  await fs.promises.writeFile(tempFile, previewHtml, 'utf8');
+
   const win = new BrowserWindow({
-    width: 920,
-    height: 760,
+    width: 980,
+    height: 800,
     title: windowTitle,
     autoHideMenuBar: true,
     webPreferences: {
+      preload: path.join(__dirname, '../printPreviewPreload.js'),
       nodeIntegration: false,
       contextIsolation: true,
+      sandbox: false,
     },
   });
 
-  await win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(previewHtml)}`);
+  win.on('closed', () => {
+    fs.promises.unlink(tempFile).catch(() => {});
+  });
+
+  await win.loadFile(tempFile);
   return { opened: true };
 }
 
@@ -480,6 +523,24 @@ function registerExcelIpc() {
     });
     const htmlContent = buildDispatchReportPdfHtml(report);
     return await openPrintPreviewWindow(htmlContent, `Print Preview — Dispatch Report ${report.outwardNo || outwardNo}`);
+  });
+
+  ipcMain.on('print-preview:print', (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (win && !win.isDestroyed()) {
+      win.webContents.print({ silent: false, printBackground: true }, (success, failureReason) => {
+        if (!success && failureReason && failureReason !== 'cancelled') {
+          console.warn('Print failed:', failureReason);
+        }
+      });
+    }
+  });
+
+  ipcMain.on('print-preview:close', (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (win && !win.isDestroyed()) {
+      win.close();
+    }
   });
 }
 

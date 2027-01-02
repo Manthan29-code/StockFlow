@@ -1,6 +1,6 @@
 {
   "name": "@stockflow/client",
-  "version": "1.0.7",
+  "version": "1.1.0",
   "description": "StockFlow Desktop Application",
   "main": "main/main.js",
   "author": "Manthan Movaliya",
