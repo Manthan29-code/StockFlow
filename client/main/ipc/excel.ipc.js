@@ -148,12 +148,17 @@ async function openPrintPreviewWindow(htmlContent, windowTitle = 'Print Preview'
 /**
  * Fetches dataset and builds Party BOM PDF/Print HTML.
  * @param {string|null|undefined} partyId
+ * @param {string|null|undefined} productId
  */
-async function buildPartyBomHtmlForParty(partyId) {
+async function buildPartyBomHtmlForParty(partyId, productId = null) {
   const dataset = await request({ method: 'GET', path: '/api/dataset' });
   const data = dataset.data || dataset;
-  const selectedParty = (data.parties || []).find((p) => p.id === partyId);
-  const products = (data.products || []).filter((p) => !partyId || p.partyId === partyId);
+  const products = (data.products || []).filter((p) => {
+    if (productId) return p.id === productId;
+    return !partyId || p.partyId === partyId;
+  });
+  const effectivePartyId = partyId || (productId && products[0] ? products[0].partyId : null);
+  const selectedParty = (data.parties || []).find((p) => p.id === effectivePartyId);
   const materials = data.materials || [];
   const bomLines = data.bom_lines || [];
   const units = data.units || [];
@@ -509,9 +514,11 @@ function registerExcelIpc() {
     return await openPrintPreviewWindow(htmlContent, `Print Preview — ${ledger.material.name}`);
   });
 
-  ipcMain.handle('excel:previewPartyBomPrint', async (event, { partyId } = {}) => {
-    const { selectedParty, htmlContent } = await buildPartyBomHtmlForParty(partyId);
-    const title = selectedParty ? `Print Preview — ${selectedParty.name} BOM` : 'Print Preview — All Parties BOM';
+  ipcMain.handle('excel:previewPartyBomPrint', async (event, { partyId, productId } = {}) => {
+    const { selectedParty, htmlContent } = await buildPartyBomHtmlForParty(partyId, productId);
+    const title = productId
+      ? `Print Preview — Product BOM`
+      : (selectedParty ? `Print Preview — ${selectedParty.name} BOM` : 'Print Preview — All Parties BOM');
     return await openPrintPreviewWindow(htmlContent, title);
   });
 

@@ -29,7 +29,7 @@ const DispatchReportPage = {
 
     container.innerHTML = `
       <div style="display: flex; justify-content: end; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
-        <button id="dr-print-btn" class="btn btn-secondary" disabled>Print</button>
+        <button id="dr-print-btn" class="btn btn-secondary" disabled>View</button>
         <button id="dr-export-btn" class="btn btn-secondary" disabled>Export</button>
       </div>
 

@@ -9,7 +9,7 @@ const PartiesProductsPage = {
         <div>
         </div>
         <div style="display: flex; gap: 10px;">
-          <button class="btn btn-secondary btn-sm" id="print-bom-btn">Print</button>
+          <button class="btn btn-secondary btn-sm" id="print-bom-btn">View</button>
           <button class="btn btn-secondary btn-sm" id="export-bom-btn">Export</button>
           <button class="btn btn-secondary btn-sm" id="add-party-btn">+ Add Party</button>
           <button class="btn btn-primary btn-sm" id="add-product-btn">+ Add Product</button>
@@ -40,7 +40,7 @@ const PartiesProductsPage = {
             </div>
             <div style="display: flex; gap: 8px; align-items: center;">
               <button class="btn btn-secondary btn-sm" id="panel-print-bom-btn" style="padding: 3px 10px; font-size: 12px;">
-                Print
+                View
               </button>
               <button class="btn btn-secondary btn-sm" id="panel-export-bom-btn" style="padding: 3px 10px; font-size: 12px;">
                 Export
@@ -84,9 +84,9 @@ const PartiesProductsPage = {
     await this.loadData();
   },
 
-  async printCurrentBom() {
+  async printCurrentBom(productId = null) {
     try {
-      await window.api.previewPartyBomPrint(this.selectedPartyId);
+      await window.api.previewPartyBomPrint(this.selectedPartyId, productId);
     } catch (err) {
       Toast.show(`Print preview failed: ${err.message}`, 'error');
     }
@@ -278,6 +278,7 @@ const PartiesProductsPage = {
               <td><span class="chip chip-neutral">${(prod.bomLines || []).length} materials</span></td>
               <td style="text-align: right; white-space: nowrap;">
                 <div style="display: inline-flex; gap: 6px; justify-content: flex-end; align-items: center;">
+                  <button class="btn btn-secondary btn-sm view-prod-bom-btn" data-id="${prod.id}" style="padding: 3px 8px; font-size: 11.5px;">View</button>
                   <a href="#bom-editor?productId=${prod.id}" class="btn btn-secondary btn-sm" style="padding: 3px 8px; font-size: 11.5px;">Edit BOM &rarr;</a>
                   <button class="btn btn-secondary btn-sm edit-prod-btn" data-id="${prod.id}" style="padding: 3px 8px; font-size: 11.5px;">Edit</button>
                 </div>
@@ -287,6 +288,10 @@ const PartiesProductsPage = {
         </tbody>
       </table>
     `;
+
+    container.querySelectorAll('.view-prod-bom-btn').forEach((btn) => {
+      btn.onclick = () => this.printCurrentBom(btn.getAttribute('data-id'));
+    });
 
     container.querySelectorAll('.edit-prod-btn').forEach((btn) => {
       btn.onclick = () => this.openEditProductModal(btn.getAttribute('data-id'));

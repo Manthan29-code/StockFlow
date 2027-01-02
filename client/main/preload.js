@@ -36,7 +36,7 @@ contextBridge.exposeInMainWorld('api', {
   exportDispatchReport: (outwardNo, addressId) => ipcRenderer.invoke('excel:exportDispatchReport', { outwardNo, addressId }),
   exportDispatchReportPdf: (outwardNo, addressId) => ipcRenderer.invoke('excel:exportDispatchReportPdf', { outwardNo, addressId }),
   previewMaterialPrint: (materialId) => ipcRenderer.invoke('excel:previewMaterialPrint', { materialId }),
-  previewPartyBomPrint: (partyId) => ipcRenderer.invoke('excel:previewPartyBomPrint', { partyId }),
+  previewPartyBomPrint: (partyId, productId) => ipcRenderer.invoke('excel:previewPartyBomPrint', { partyId, productId }),
   previewDispatchReportPrint: (outwardNo, addressId) => ipcRenderer.invoke('excel:previewDispatchReportPrint', { outwardNo, addressId }),
   exportAll: () => ipcRenderer.invoke('excel:exportAll'),
   exportFromBackup: () => ipcRenderer.invoke('excel:exportFromBackup'),

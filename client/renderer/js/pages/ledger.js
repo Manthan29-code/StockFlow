@@ -25,7 +25,7 @@ const LedgerPage = {
         </div>
 
         <div style="display: flex; gap: 10px; align-items: flex-end;">
-          <button class="btn btn-secondary btn-sm" id="ledger-print-btn">Print</button>
+          <button class="btn btn-secondary btn-sm" id="ledger-print-btn">View</button>
           <button class="btn btn-secondary btn-sm" id="ledger-export-btn">Export</button>
         </div>
       </div>
