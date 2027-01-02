@@ -25,6 +25,7 @@ const LedgerPage = {
         </div>
 
         <div style="display: flex; gap: 10px; align-items: flex-end;">
+          <button class="btn btn-secondary btn-sm" id="ledger-print-btn">Print</button>
           <button class="btn btn-secondary btn-sm" id="ledger-export-btn">Export</button>
         </div>
       </div>
@@ -45,10 +46,14 @@ const LedgerPage = {
       </div>
     `;
 
-    // Bind export button immediately
+    // Bind export and print buttons immediately
     const exportBtn = document.getElementById('ledger-export-btn');
     if (exportBtn) {
       exportBtn.onclick = () => this.exportCurrentMaterial();
+    }
+    const printBtn = document.getElementById('ledger-print-btn');
+    if (printBtn) {
+      printBtn.onclick = () => this.printCurrentMaterial();
     }
 
     // Filter clicks
@@ -443,6 +448,18 @@ const LedgerPage = {
       }
       },
     });
+  },
+
+  async printCurrentMaterial() {
+    if (!this.currentMaterialId) {
+      Toast.show('Please select a material first', 'warning');
+      return;
+    }
+    try {
+      await window.api.previewMaterialPrint(this.currentMaterialId);
+    } catch (err) {
+      Toast.show(`Print preview failed: ${err.message}`, 'error');
+    }
   },
 
   exportCurrentMaterial() {

@@ -29,6 +29,7 @@ const DispatchReportPage = {
 
     container.innerHTML = `
       <div style="display: flex; justify-content: end; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+        <button id="dr-print-btn" class="btn btn-secondary" disabled>Print</button>
         <button id="dr-export-btn" class="btn btn-secondary" disabled>Export</button>
       </div>
 
@@ -115,6 +116,7 @@ const DispatchReportPage = {
     const addressSelect = document.getElementById('dr-address-select');
     const editAddrBtn = document.getElementById('dr-edit-address-btn');
     const addAddrBtn = document.getElementById('dr-add-address-btn');
+    const printBtn = document.getElementById('dr-print-btn');
     const exportBtn = document.getElementById('dr-export-btn');
 
     const renderDropdown = (query = '') => {
@@ -215,6 +217,20 @@ const DispatchReportPage = {
       addAddrBtn.onclick = () => this.openAddressModal(false);
     }
 
+    if (printBtn) {
+      printBtn.onclick = async () => {
+        if (!this.currentReport) {
+          Toast.show('Please search and load a Dispatch Report first', 'warning');
+          return;
+        }
+        try {
+          await window.api.previewDispatchReportPrint(this.currentReport.outwardNo, this.selectedAddressId);
+        } catch (err) {
+          Toast.show(`Print preview failed: ${err.message}`, 'error');
+        }
+      };
+    }
+
     if (exportBtn) {
       exportBtn.onclick = () => this.openExportModal();
     }
@@ -292,6 +308,7 @@ const DispatchReportPage = {
   async fetchReport(outwardNo) {
     const trimmed = String(outwardNo || '').trim();
     const preview = document.getElementById('dr-preview-container');
+    const printBtn = document.getElementById('dr-print-btn');
     const exportBtn = document.getElementById('dr-export-btn');
 
     if (!trimmed) {
@@ -310,9 +327,11 @@ const DispatchReportPage = {
       const report = await Api.get(`/api/dispatch-report?${qs.toString()}`);
       this.currentReport = report;
       this.renderReportPreview(report);
+      if (printBtn) printBtn.disabled = false;
       if (exportBtn) exportBtn.disabled = false;
     } catch (err) {
       this.currentReport = null;
+      if (printBtn) printBtn.disabled = true;
       if (exportBtn) exportBtn.disabled = true;
       if (preview) {
         preview.innerHTML = `<div style="text-align: center; padding: 30px; color: var(--danger);">${this.escapeHtml(err.message || 'Dispatch report not found')}</div>`;

@@ -9,6 +9,7 @@ const PartiesProductsPage = {
         <div>
         </div>
         <div style="display: flex; gap: 10px;">
+          <button class="btn btn-secondary btn-sm" id="print-bom-btn">Print</button>
           <button class="btn btn-secondary btn-sm" id="export-bom-btn">Export</button>
           <button class="btn btn-secondary btn-sm" id="add-party-btn">+ Add Party</button>
           <button class="btn btn-primary btn-sm" id="add-product-btn">+ Add Product</button>
@@ -37,9 +38,14 @@ const PartiesProductsPage = {
               <h3 class="card-title" id="products-header-title">Products</h3>
               <span id="product-count-badge" class="chip chip-neutral">0 Products</span>
             </div>
-            <button class="btn btn-secondary btn-sm" id="panel-export-bom-btn" style="padding: 3px 10px; font-size: 12px;">
-              Export
-            </button>
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <button class="btn btn-secondary btn-sm" id="panel-print-bom-btn" style="padding: 3px 10px; font-size: 12px;">
+                Print
+              </button>
+              <button class="btn btn-secondary btn-sm" id="panel-export-bom-btn" style="padding: 3px 10px; font-size: 12px;">
+                Export
+              </button>
+            </div>
           </div>
           <div id="products-table-container" class="no-scrollbar" style="flex: 1; overflow-y: auto;">
             <div style="padding: 30px; text-align: center; color: var(--neutral);">Select a party to view products</div>
@@ -51,8 +57,11 @@ const PartiesProductsPage = {
     document.getElementById('add-party-btn').onclick = () => this.openAddPartyModal();
     document.getElementById('add-product-btn').onclick = () => this.openAddProductModal();
     document.getElementById('export-bom-btn').onclick = () => this.exportCurrentBom();
+    document.getElementById('print-bom-btn').onclick = () => this.printCurrentBom();
     const panelExport = document.getElementById('panel-export-bom-btn');
     if (panelExport) panelExport.onclick = () => this.exportCurrentBom();
+    const panelPrint = document.getElementById('panel-print-bom-btn');
+    if (panelPrint) panelPrint.onclick = () => this.printCurrentBom();
 
     const partySearch = document.getElementById('party-search-input');
     const partyClear = document.getElementById('party-search-clear');
@@ -73,6 +82,14 @@ const PartiesProductsPage = {
     }
 
     await this.loadData();
+  },
+
+  async printCurrentBom() {
+    try {
+      await window.api.previewPartyBomPrint(this.selectedPartyId);
+    } catch (err) {
+      Toast.show(`Print preview failed: ${err.message}`, 'error');
+    }
   },
 
   exportCurrentBom() {

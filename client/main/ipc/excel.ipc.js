@@ -12,6 +12,138 @@ const { getMaterialFileName } = require('../excel/fileNames');
 const { parseMaterialWorkbook } = require('../excel/importParser');
 const { parseBomWorkbook } = require('../excel/bomImportParser');
 
+/**
+ * Injects a non-printable Print / Close toolbar into A4 report HTML and opens a Print Preview window.
+ * @param {string} htmlContent
+ * @param {string} windowTitle
+ */
+async function openPrintPreviewWindow(htmlContent, windowTitle = 'Print Preview') {
+  const toolbarCss = `
+    <style>
+      @media screen {
+        body { padding-top: 56px !important; background: #ffffff; }
+      }
+      @media print {
+        .no-print { display: none !important; }
+        body { padding-top: 0 !important; }
+      }
+      .no-print-toolbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 46px;
+        background: #0f172a;
+        color: #f8fafc;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 18px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+        font-size: 13px;
+        z-index: 99999;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+      }
+      .no-print-btn {
+        border: none;
+        border-radius: 6px;
+        padding: 6px 14px;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .no-print-btn-primary {
+        background: #635bff;
+        color: #ffffff;
+      }
+      .no-print-btn-primary:hover { background: #5249f5; }
+      .no-print-btn-secondary {
+        background: #334155;
+        color: #f8fafc;
+      }
+      .no-print-btn-secondary:hover { background: #475569; }
+    </style>
+  `;
+
+  const toolbarHtml = `
+    <div class="no-print no-print-toolbar">
+      <div style="font-weight: 600;">${String(windowTitle).replace(/</g, '&lt;')}</div>
+      <div style="display: flex; gap: 8px;">
+        <button type="button" class="no-print-btn no-print-btn-primary" onclick="window.print()">Print</button>
+        <button type="button" class="no-print-btn no-print-btn-secondary" onclick="window.close()">Close</button>
+      </div>
+    </div>
+  `;
+
+  let previewHtml = htmlContent;
+  if (previewHtml.includes('</head>')) {
+    previewHtml = previewHtml.replace('</head>', `${toolbarCss}</head>`);
+  } else {
+    previewHtml = `${toolbarCss}${previewHtml}`;
+  }
+  if (previewHtml.includes('<body>')) {
+    previewHtml = previewHtml.replace('<body>', `<body>${toolbarHtml}`);
+  } else {
+    previewHtml = `${toolbarHtml}${previewHtml}`;
+  }
+
+  const win = new BrowserWindow({
+    width: 920,
+    height: 760,
+    title: windowTitle,
+    autoHideMenuBar: true,
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+    },
+  });
+
+  await win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(previewHtml)}`);
+  return { opened: true };
+}
+
+/**
+ * Fetches dataset and builds Party BOM PDF/Print HTML.
+ * @param {string|null|undefined} partyId
+ */
+async function buildPartyBomHtmlForParty(partyId) {
+  const dataset = await request({ method: 'GET', path: '/api/dataset' });
+  const data = dataset.data || dataset;
+  const selectedParty = (data.parties || []).find((p) => p.id === partyId);
+  const products = (data.products || []).filter((p) => !partyId || p.partyId === partyId);
+  const materials = data.materials || [];
+  const bomLines = data.bom_lines || [];
+  const units = data.units || [];
+
+  const unitsMap = new Map(units.map((u) => [u.id, u]));
+  const materialsMap = new Map(
+    materials.map((m) => [
+      m.id,
+      {
+        ...m,
+        unit: m.unit || unitsMap.get(m.unitId) || null,
+      },
+    ])
+  );
+
+  const linesByProductId = new Map();
+  for (const line of bomLines) {
+    const pId = line.productId || line.product_id;
+    if (!linesByProductId.has(pId)) {
+      linesByProductId.set(pId, []);
+    }
+    linesByProductId.get(pId).push(line);
+  }
+
+  const enrichedProducts = products.map((prod) => ({
+    ...prod,
+    bomLines: linesByProductId.get(prod.id) || prod.bomLines || [],
+  }));
+
+  const htmlContent = buildPartyBomPdfHtml(selectedParty, enrichedProducts, materialsMap);
+  return { selectedParty, htmlContent };
+}
+
 function registerExcelIpc() {
   // Export single material
   ipcMain.handle('excel:exportMaterial', async (event, { materialId }) => {
@@ -149,41 +281,7 @@ function registerExcelIpc() {
 
   // Export BOM for a specific party or all parties as PDF
   ipcMain.handle('excel:exportPartyBomPdf', async (event, { partyId } = {}) => {
-    const dataset = await request({ method: 'GET', path: '/api/dataset' });
-    const data = dataset.data || dataset;
-    const parties = (data.parties || []).filter((p) => !partyId || p.id === partyId);
-    const selectedParty = (data.parties || []).find((p) => p.id === partyId);
-    const products = (data.products || []).filter((p) => !partyId || p.partyId === partyId);
-    const materials = data.materials || [];
-    const bomLines = data.bom_lines || [];
-    const units = data.units || [];
-
-    const unitsMap = new Map(units.map((u) => [u.id, u]));
-    const materialsMap = new Map(
-      materials.map((m) => [
-        m.id,
-        {
-          ...m,
-          unit: m.unit || unitsMap.get(m.unitId) || null,
-        },
-      ])
-    );
-
-    const linesByProductId = new Map();
-    for (const line of bomLines) {
-      const pId = line.productId || line.product_id;
-      if (!linesByProductId.has(pId)) {
-        linesByProductId.set(pId, []);
-      }
-      linesByProductId.get(pId).push(line);
-    }
-
-    const enrichedProducts = products.map((prod) => ({
-      ...prod,
-      bomLines: linesByProductId.get(prod.id) || prod.bomLines || [],
-    }));
-
-    const htmlContent = buildPartyBomPdfHtml(selectedParty, enrichedProducts, materialsMap);
+    const { selectedParty, htmlContent } = await buildPartyBomHtmlForParty(partyId);
     const safePartyName = selectedParty ? selectedParty.name.replace(/[^a-zA-Z0-9_\- ]/g, '').trim() : 'All';
     const defaultName = `${safePartyName}_BOM.pdf`;
 
@@ -359,6 +457,29 @@ function registerExcelIpc() {
     win.destroy();
 
     return { canceled: false, filePath };
+  });
+
+  // Print Preview handlers
+  ipcMain.handle('excel:previewMaterialPrint', async (event, { materialId }) => {
+    const ledger = await request({ method: 'GET', path: `/api/materials/${materialId}/ledger` });
+    const htmlContent = buildMaterialPdfHtml(ledger.material, ledger.entries);
+    return await openPrintPreviewWindow(htmlContent, `Print Preview — ${ledger.material.name}`);
+  });
+
+  ipcMain.handle('excel:previewPartyBomPrint', async (event, { partyId } = {}) => {
+    const { selectedParty, htmlContent } = await buildPartyBomHtmlForParty(partyId);
+    const title = selectedParty ? `Print Preview — ${selectedParty.name} BOM` : 'Print Preview — All Parties BOM';
+    return await openPrintPreviewWindow(htmlContent, title);
+  });
+
+  ipcMain.handle('excel:previewDispatchReportPrint', async (event, { outwardNo, addressId } = {}) => {
+    const report = await request({
+      method: 'GET',
+      path: '/api/dispatch-report',
+      query: { outwardNo, ...(addressId ? { addressId } : {}) },
+    });
+    const htmlContent = buildDispatchReportPdfHtml(report);
+    return await openPrintPreviewWindow(htmlContent, `Print Preview — Dispatch Report ${report.outwardNo || outwardNo}`);
   });
 }
 
